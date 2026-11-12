@@ -2,6 +2,8 @@ import React from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { GlassCard } from "@/components/ui/GlassCard";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
+import { SplitWords } from "@/components/motion/SplitHeading";
 import {
   Zap,
   ShieldCheck,
@@ -15,20 +17,20 @@ export default function AboutPage() {
     <div className="min-h-screen py-12 px-4 sm:px-8 max-w-5xl mx-auto space-y-16">
       
       {/* Hero Intro */}
-      <div className="space-y-4">
+      <Reveal className="space-y-4">
         <Badge variant="cyan">Manifesto & Architecture</Badge>
         <h1 className="text-4xl sm:text-6xl font-extrabold font-mono uppercase tracking-tight text-[var(--foreground)]">
-          About Motion Lab
+          <SplitWords text="About Motion Lab" delay={0.15} />
         </h1>
         <p className="text-[var(--foreground)] opacity-90 text-base sm:text-lg leading-relaxed max-w-3xl">
           Motion Lab is an interactive creative technology laboratory engineered to bridge
           the gap between visual art, mathematical physics, and modern web software engineering.
         </p>
-      </div>
+      </Reveal>
 
       {/* Core Architectural Pillars */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <GlassCard glow="violet">
+      <Stagger className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <StaggerItem className="h-full"><GlassCard glow="violet" className="h-full">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 rounded-xl bg-accent-violet/20 flex items-center justify-center text-accent-violet">
               <Zap className="w-5 h-5" />
@@ -41,9 +43,9 @@ export default function AboutPage() {
             Never mix animation engines on the same property. Three.js handles GPU WebGL geometry,
             GSAP orchestrates scroll coordinate timelines, and Framer Motion powers UI layout springs.
           </p>
-        </GlassCard>
+        </GlassCard></StaggerItem>
 
-        <GlassCard glow="cyan">
+        <StaggerItem className="h-full"><GlassCard glow="cyan" className="h-full">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 rounded-xl bg-accent-cyan/20 flex items-center justify-center text-accent-cyan">
               <Activity className="w-5 h-5" />
@@ -56,9 +58,9 @@ export default function AboutPage() {
             GPU-friendly techniques with instanced particle rendering, dynamic device pixel ratio (DPR)
             capping, and automatic resource disposal prevent memory leaks during view transitions.
           </p>
-        </GlassCard>
+        </GlassCard></StaggerItem>
 
-        <GlassCard glow="pink">
+        <StaggerItem className="h-full"><GlassCard glow="pink" className="h-full">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 rounded-xl bg-accent-pink/20 flex items-center justify-center text-accent-pink">
               <ShieldCheck className="w-5 h-5" />
@@ -71,9 +73,9 @@ export default function AboutPage() {
             Full compliance with <code className="text-accent-pink">prefers-reduced-motion</code>. When
             a user requests reduced motion, physics animations and camera dollies automatically damp down.
           </p>
-        </GlassCard>
+        </GlassCard></StaggerItem>
 
-        <GlassCard glow="violet">
+        <StaggerItem className="h-full"><GlassCard glow="violet" className="h-full">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-500">
               <Terminal className="w-5 h-5" />
@@ -86,11 +88,11 @@ export default function AboutPage() {
             Code entered in the Monaco editor executes inside an isolated iframe sandbox, ensuring
             user experimentation never disrupts application memory or security boundaries.
           </p>
-        </GlassCard>
-      </div>
+        </GlassCard></StaggerItem>
+      </Stagger>
 
       {/* Tech Stack Specs Table */}
-      <div className="space-y-4">
+      <Reveal className="space-y-4">
         <h2 className="font-mono text-2xl font-bold uppercase text-[var(--foreground)]">
           Technology Specifications
         </h2>
@@ -137,7 +139,7 @@ export default function AboutPage() {
             </tbody>
           </table>
         </div>
-      </div>
+      </Reveal>
 
       {/* Call to Action */}
       <div className="pt-8 flex items-center justify-between border-t border-white/10">

@@ -18,9 +18,15 @@ export function Navbar() {
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);
     };
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  // Close the mobile drawer after navigating
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
 
   return (
     <header
@@ -102,6 +108,7 @@ export function Navbar() {
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="md:hidden p-2 rounded-xl glass-button text-[var(--muted)]"
             aria-label="Toggle Navigation Menu"
+            aria-expanded={mobileMenuOpen}
           >
             {mobileMenuOpen ? (
               <X className="w-5 h-5 text-accent-pink" />
@@ -122,11 +129,16 @@ export function Navbar() {
             transition={{ duration: 0.2 }}
             className="md:hidden mt-3 mx-2 p-5 rounded-2xl glass-panel border border-[var(--border)] flex flex-col gap-3"
           >
-            {siteConfig.navItems.map((item) => {
+            {siteConfig.navItems.map((item, i) => {
               const isActive = pathname === item.href;
               return (
-                <Link
+                <motion.div
                   key={item.href}
+                  initial={{ opacity: 0, x: -16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.05 + i * 0.05, duration: 0.3 }}
+                >
+                <Link
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
                   className={cn(
@@ -143,6 +155,7 @@ export function Navbar() {
                     </span>
                   )}
                 </Link>
+                </motion.div>
               );
             })}
             <Link

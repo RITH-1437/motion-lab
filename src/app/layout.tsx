@@ -6,6 +6,7 @@ import { Footer } from "@/components/layout/Footer";
 import { SmoothScroll } from "@/components/common/SmoothScroll";
 import { CustomCursor } from "@/components/common/CustomCursor";
 import { ThemeProvider } from "@/components/common/ThemeProvider";
+import { ScrollProgress } from "@/components/common/ScrollProgress";
 import { CinematicPreloader } from "@/components/common/CinematicPreloader";
 import { siteConfig } from "@/config/site";
 
@@ -64,6 +65,7 @@ export default function RootLayout({
           <SmoothScroll>
             <CustomCursor />
             <CinematicPreloader />
+            <ScrollProgress />
             <Navbar />
             <main className="flex-1 w-full pt-16">{children}</main>
             <Footer />

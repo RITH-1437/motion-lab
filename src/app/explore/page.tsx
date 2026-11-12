@@ -1,7 +1,10 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
+import { SplitWords } from "@/components/motion/SplitHeading";
+import { Reveal } from "@/components/motion/Reveal";
 import { siteConfig } from "@/config/site";
 import { PRESETS } from "@/store/usePlaygroundStore";
 import { DynamicSceneCanvas } from "@/engine/three/DynamicCanvas";
@@ -39,13 +42,23 @@ export default function ExplorePage() {
     [previewPresetId]
   );
 
+  // Close the preview modal with Escape
+  useEffect(() => {
+    if (!previewPresetId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPreviewPresetId(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [previewPresetId]);
+
   return (
     <div className="min-h-screen py-12 px-4 sm:px-8 max-w-7xl mx-auto">
       {/* Page Header */}
-      <div className="mb-12 space-y-4">
+      <Reveal className="mb-12 space-y-4">
         <Badge variant="cyan">Interactive Gallery</Badge>
         <h1 className="text-4xl sm:text-5xl font-extrabold font-mono uppercase tracking-tight text-[var(--foreground)]">
-          Explore Animation Labs
+          <SplitWords text="Explore Animation Labs" delay={0.15} />
         </h1>
         <p className="text-[var(--muted)] text-sm sm:text-base max-w-2xl leading-relaxed">
           A curated taxonomy of spatial 3D meshes, particle physics, liquid shaders, and kinetic typography.
@@ -98,15 +111,23 @@ export default function ExplorePage() {
             </button>
           ))}
         </div>
-      </div>
+      </Reveal>
 
       {/* Grid of Experiments */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <motion.div layout className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <AnimatePresence mode="popLayout">
         {filteredPresets.map((preset, idx) => (
-          <GlassCard
+          <motion.div
             key={preset.id}
+            layout
+            initial={{ opacity: 0, y: 30, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.5, delay: Math.min(idx, 8) * 0.05, ease: [0.22, 1, 0.36, 1] } }}
+            exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
+            className="h-full"
+          >
+          <GlassCard
             glow={idx % 2 === 0 ? "cyan" : "violet"}
-            className="flex flex-col justify-between group"
+            className="flex flex-col justify-between group h-full"
           >
             <div>
               {/* Card Thumbnail / Mini Viewport */}
@@ -177,8 +198,10 @@ export default function ExplorePage() {
               </Link>
             </div>
           </GlassCard>
+          </motion.div>
         ))}
-      </div>
+        </AnimatePresence>
+      </motion.div>
 
       {filteredPresets.length === 0 && (
         <div className="text-center py-24 glass-panel rounded-3xl border border-white/10 max-w-md mx-auto">
@@ -200,9 +223,24 @@ export default function ExplorePage() {
       )}
 
       {/* Quick Preview Modal */}
+      <AnimatePresence>
       {activePreviewPreset && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="max-w-3xl w-full rounded-2xl glass-panel border border-[var(--border)] overflow-hidden shadow-2xl flex flex-col">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={() => setPreviewPresetId(null)}
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.92, y: 24 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 12 }}
+            transition={{ type: "spring", stiffness: 260, damping: 26 }}
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-3xl w-full rounded-2xl glass-panel border border-[var(--border)] overflow-hidden shadow-2xl flex flex-col">
             <div className="px-6 py-4 border-b border-[var(--border)] flex items-center justify-between">
               <div>
                 <h3 className="font-mono text-lg font-bold text-[var(--foreground)]">
@@ -242,9 +280,10 @@ export default function ExplorePage() {
                 Open in Full Playground →
               </Link>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

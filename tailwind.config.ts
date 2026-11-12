@@ -61,12 +61,17 @@ const config: Config = {
         "spin-slow": "spin 20s linear infinite",
         "pulse-glow": "pulseGlow 4s ease-in-out infinite",
         float: "float 6s ease-in-out infinite",
+        marquee: "marquee 35s linear infinite",
       },
 
       keyframes: {
         pulseGlow: {
           "0%, 100%": { opacity: "0.4", transform: "scale(1)" },
           "50%": { opacity: "0.8", transform: "scale(1.05)" },
+        },
+        marquee: {
+          from: { transform: "translateX(0)" },
+          to: { transform: "translateX(-100%)" },
         },
         float: {
           "0%, 100%": { transform: "translateY(0)" },

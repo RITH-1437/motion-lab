@@ -1,12 +1,19 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import { DynamicSceneCanvas } from "@/engine/three/DynamicCanvas";
 import { PRESETS } from "@/store/usePlaygroundStore";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Badge } from "@/components/ui/Badge";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
+import { CountUp } from "@/components/motion/CountUp";
+import { Magnetic } from "@/components/motion/Magnetic";
+import { Marquee } from "@/components/motion/Marquee";
+import { SplitWords } from "@/components/motion/SplitHeading";
+import { Tilt } from "@/components/motion/Tilt";
+import { ScrambleText } from "@/components/motion/ScrambleText";
 import {
   ArrowRight,
   Code2,
@@ -32,6 +39,17 @@ export default function HomePage() {
 
   const currentPalette = colorPalettes[heroColorIndex];
 
+  // Scroll parallax: hero content drifts and fades as the user scrolls past it
+  const heroRef = useRef<HTMLElement>(null);
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress: heroProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const heroY = useTransform(heroProgress, [0, 1], [0, reduceMotion ? 0 : 120]);
+  const heroOpacity = useTransform(heroProgress, [0, 0.8], [1, reduceMotion ? 1 : 0.15]);
+  const orbY = useTransform(heroProgress, [0, 1], [0, reduceMotion ? 0 : -160]);
+
   const heroConfig = {
     ...PRESETS[0].config,
     speed: heroSpeed,
@@ -43,35 +61,33 @@ export default function HomePage() {
   return (
     <div className="relative min-h-screen overflow-hidden">
       {/* Background ambient light orbs */}
-      <div className="absolute top-20 left-1/4 w-[600px] h-[600px] bg-accent-violet/15 rounded-full blur-[140px] pointer-events-none -z-10" />
-      <div className="absolute top-80 right-10 w-[500px] h-[500px] bg-accent-cyan/15 rounded-full blur-[130px] pointer-events-none -z-10" />
+      <motion.div style={{ y: orbY }} className="absolute top-20 left-1/4 w-[600px] h-[600px] bg-accent-violet/15 rounded-full blur-[140px] pointer-events-none -z-10" />
+      <div className="absolute top-80 right-10 w-[500px] h-[500px] bg-accent-cyan/15 rounded-full blur-[130px] pointer-events-none -z-10 animate-float" />
       <div className="absolute top-[1200px] left-10 w-[600px] h-[600px] bg-accent-pink/10 rounded-full blur-[150px] pointer-events-none -z-10" />
 
       {/* Grid Pattern Background */}
       <div className="absolute inset-0 grid-pattern opacity-40 pointer-events-none -z-10" />
 
       {/* ================= HERO SECTION ================= */}
-      <section className="relative min-h-[92vh] flex flex-col justify-center items-center px-4 sm:px-8 pt-8 pb-16">
-        <div className="max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <section ref={heroRef} className="relative min-h-[92vh] flex flex-col justify-center items-center px-4 sm:px-8 pt-8 pb-16">
+        <motion.div style={{ y: heroY, opacity: heroOpacity }} className="max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           
           {/* Left Hero Content */}
           <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
+            initial={{ opacity: 0, x: -40, filter: "blur(8px)" }}
+            animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+            transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-6 space-y-6 z-10"
           >
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass-panel border border-accent-cyan/30 text-xs font-mono text-accent-cyan">
               <span className="w-2 h-2 rounded-full bg-accent-cyan animate-ping" />
-              <span>NEXT-GEN CREATIVE TECH PLAYGROUND</span>
+              <ScrambleText text="NEXT-GEN CREATIVE TECH PLAYGROUND" delay={0.1} />
             </div>
 
             <h1 className="text-4xl sm:text-6xl xl:text-7xl font-extrabold tracking-tight font-mono uppercase leading-[1.08]">
-              Sculpting <br />
-              <span className="text-accent-cyan neon-text-cyan">
-                Kinetic Digital
-              </span>{" "}
-              Realms.
+              <SplitWords text="Sculpting" delay={0.2} /> <br />
+              <SplitWords text="Kinetic Digital" delay={0.45} className="text-accent-cyan neon-text-cyan" />{" "}
+              <SplitWords text="Realms." delay={0.8} />
             </h1>
 
             <p className="text-base sm:text-lg text-slate-400 max-w-xl leading-relaxed">
@@ -81,15 +97,18 @@ export default function HomePage() {
 
             {/* Main CTAs */}
             <div className="flex flex-wrap items-center gap-4 pt-2">
+              <Magnetic>
               <Link
                 href="/playground"
-                className="px-6 py-3.5 rounded-xl text-sm font-mono uppercase tracking-wider font-semibold bg-accent-violet text-white shadow-glow hover:bg-accent-violet/80 hover:shadow-[0_0_28px_6px_rgba(139,92,246,0.55)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 flex items-center gap-2"
+                className="group px-6 py-3.5 rounded-xl text-sm font-mono uppercase tracking-wider font-semibold bg-accent-violet text-white shadow-glow hover:bg-accent-violet/80 hover:shadow-[0_0_28px_6px_rgba(139,92,246,0.55)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 flex items-center gap-2"
               >
                 <Sliders className="w-4 h-4" />
                 <span>Enter Playground</span>
-                <ArrowRight className="w-4 h-4 ml-1" />
+                <ArrowRight className="w-4 h-4 ml-1 transition-transform group-hover:translate-x-1" />
               </Link>
+              </Magnetic>
 
+              <Magnetic>
               <Link
                 href="/editor"
                 className="px-6 py-3.5 rounded-xl text-sm font-mono uppercase tracking-wider font-semibold glass-button text-[var(--foreground)] hover:text-accent-cyan flex items-center gap-2"
@@ -97,6 +116,7 @@ export default function HomePage() {
                 <Code2 className="w-4 h-4 text-accent-pink" />
                 <span>Code Editor</span>
               </Link>
+              </Magnetic>
 
               <Link
                 href="/explore"
@@ -110,15 +130,15 @@ export default function HomePage() {
             {/* Quick Metrics Bar */}
             <div className="pt-6 border-t border-[var(--border)] grid grid-cols-3 gap-4 font-mono">
               <div>
-                <div className="text-2xl font-bold text-[var(--foreground)]">60 FPS</div>
+                <div className="text-2xl font-bold text-[var(--foreground)]"><CountUp to={60} /> FPS</div>
                 <div className="text-xs text-[var(--muted)] uppercase">GPU Target</div>
               </div>
               <div>
-                <div className="text-2xl font-bold text-accent-cyan">8 Labs</div>
+                <div className="text-2xl font-bold text-accent-cyan"><CountUp to={8} /> Labs</div>
                 <div className="text-xs text-[var(--muted)] uppercase">Interactive Modes</div>
               </div>
               <div>
-                <div className="text-2xl font-bold text-accent-pink">100%</div>
+                <div className="text-2xl font-bold text-accent-pink"><CountUp to={100} suffix="%" /></div>
                 <div className="text-xs text-[var(--muted)] uppercase">Procedural Shaders</div>
               </div>
             </div>
@@ -126,15 +146,16 @@ export default function HomePage() {
 
           {/* Right Hero 3D Interactive Viewport */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 1, delay: 0.2 }}
+            initial={{ opacity: 0, scale: 0.88, y: 30 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 1.2, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-6 relative h-[500px] sm:h-[580px] w-full flex items-center justify-center"
           >
             {/* Ambient neon glow halo — solid color blur, no gradient */}
             <div className="absolute inset-4 rounded-3xl bg-accent-violet/15 blur-2xl -z-10" />
 
             {/* Viewport Frame */}
+            <Tilt className="w-full h-full">
             <div className="w-full h-full rounded-3xl glass-panel border border-white/10 overflow-hidden relative shadow-2xl flex flex-col">
               
               {/* Top Viewport Header */}
@@ -255,14 +276,19 @@ export default function HomePage() {
               </div>
 
             </div>
+            </Tilt>
           </motion.div>
 
-        </div>
+        </motion.div>
       </section>
+
+      <Marquee
+        items={["Three.js", "React Three Fiber", "GLSL Shaders", "GSAP", "Lenis", "Framer Motion", "Monaco Editor", "WebGL", "Next.js", "TypeScript"]}
+      />
 
       {/* ================= EXPLORE CATEGORIES PREVIEW ================= */}
       <section className="py-20 px-4 sm:px-8 max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+        <Reveal className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
           <div>
             <Badge variant="violet" className="mb-3">
               Laboratory Directory
@@ -282,14 +308,14 @@ export default function HomePage() {
             <span>View All Experiments</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
-        </div>
+        </Reveal>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" stagger={0.07}>
           {PRESETS.map((preset, index) => (
+            <StaggerItem key={preset.id} className="h-full">
             <GlassCard
-              key={preset.id}
               glow={index % 3 === 0 ? "violet" : index % 3 === 1 ? "cyan" : "pink"}
-              className="flex flex-col justify-between group"
+              className="flex flex-col justify-between group h-full"
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
@@ -336,14 +362,15 @@ export default function HomePage() {
                 </Link>
               </div>
             </GlassCard>
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       </section>
 
       {/* ================= ARCHITECTURAL ENGINE BREAKDOWN ================= */}
       <section className="py-20 px-4 sm:px-8 border-y border-white/5 bg-canvas-surface/40 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-16">
+          <Reveal className="text-center max-w-2xl mx-auto mb-16">
             <Badge variant="cyan" className="mb-3">
               Engine Topology
             </Badge>
@@ -353,10 +380,11 @@ export default function HomePage() {
             <p className="text-[var(--muted)] text-sm sm:text-base mt-2">
               Each technology has an isolated, strict responsibility to prevent layout thrashing and maintain 60 FPS fluidity.
             </p>
-          </div>
+          </Reveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <GlassCard glow="violet">
+          <Stagger className="grid grid-cols-1 md:grid-cols-3 gap-8" stagger={0.15}>
+            <StaggerItem className="h-full">
+            <GlassCard glow="violet" className="h-full">
               <div className="w-12 h-12 rounded-xl bg-accent-violet/20 flex items-center justify-center text-accent-violet mb-4">
                 <Orbit className="w-6 h-6" />
               </div>
@@ -381,8 +409,10 @@ export default function HomePage() {
                 </li>
               </ul>
             </GlassCard>
+            </StaggerItem>
 
-            <GlassCard glow="cyan">
+            <StaggerItem className="h-full">
+            <GlassCard glow="cyan" className="h-full">
               <div className="w-12 h-12 rounded-xl bg-accent-cyan/20 flex items-center justify-center text-accent-cyan mb-4">
                 <Flame className="w-6 h-6" />
               </div>
@@ -407,8 +437,10 @@ export default function HomePage() {
                 </li>
               </ul>
             </GlassCard>
+            </StaggerItem>
 
-            <GlassCard glow="pink">
+            <StaggerItem className="h-full">
+            <GlassCard glow="pink" className="h-full">
               <div className="w-12 h-12 rounded-xl bg-accent-pink/20 flex items-center justify-center text-accent-pink mb-4">
                 <Sparkles className="w-6 h-6" />
               </div>
@@ -433,15 +465,17 @@ export default function HomePage() {
                 </li>
               </ul>
             </GlassCard>
-          </div>
+            </StaggerItem>
+          </Stagger>
         </div>
       </section>
 
       {/* ================= FINAL CTA HERO BANNER ================= */}
       <section className="py-24 px-4 sm:px-8 max-w-7xl mx-auto">
+        <Reveal y={50}>
         <div className="relative rounded-3xl glass-panel border border-white/10 p-8 sm:p-14 overflow-hidden text-center shadow-glass">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-accent-cyan/15 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-0 w-96 h-96 bg-accent-violet/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute top-0 right-0 w-96 h-96 bg-accent-cyan/15 rounded-full blur-3xl pointer-events-none animate-pulse-glow" />
+          <div className="absolute bottom-0 left-0 w-96 h-96 bg-accent-violet/20 rounded-full blur-3xl pointer-events-none animate-float" />
 
           <div className="relative z-10 max-w-2xl mx-auto space-y-6">
             <Badge variant="emerald">Instant Sandbox Access</Badge>
@@ -471,6 +505,7 @@ export default function HomePage() {
             </div>
           </div>
         </div>
+        </Reveal>
       </section>
     </div>
   );
