@@ -1,8 +1,11 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, Suspense } from "react";
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
 import { usePlaygroundStore, PRESETS } from "@/store/usePlaygroundStore";
+import { useThemeStore } from "@/store/useThemeStore";
 import { DynamicSceneCanvas } from "@/engine/three/DynamicCanvas";
 import { Badge } from "@/components/ui/Badge";
 import {
@@ -26,7 +29,17 @@ const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   ),
 });
 
-export default function EditorPage() {
+const viewFade = {
+  initial: { opacity: 0, scale: 0.98 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 0.98 },
+  transition: { duration: 0.2 },
+};
+
+function EditorContent() {
+  const searchParams = useSearchParams();
+  const presetQuery = searchParams.get("preset");
+
   const {
     currentPreset,
     config,
@@ -40,6 +53,8 @@ export default function EditorPage() {
   const [activeCodeTab, setActiveCodeTab] = useState<"js" | "css">("js");
   const [copied, setCopied] = useState(false);
   const [showSandbox, setShowSandbox] = useState(false);
+  const siteTheme = useThemeStore((s) => s.theme);
+  const [cursor, setCursor] = useState({ line: 1, col: 1 });
 
   // Editable code state
   const [jsCode, setJsCode] = useState<string>(
@@ -76,11 +91,27 @@ export function Mesh({ speed = 1.0 }) {
 }`
   );
 
-  const handleCopy = () => {
+  // Honour ?preset=<id> links (e.g. "Inspect Code" from the gallery)
+  useEffect(() => {
+    if (!presetQuery) return;
+    const match = PRESETS.find((p) => p.id === presetQuery);
+    if (!match) return;
+    setPreset(match);
+    if (match.defaultCode) {
+      setJsCode(match.defaultCode.js);
+      setCssCode(match.defaultCode.css);
+    }
+  }, [presetQuery, setPreset]);
+
+  const handleCopy = async () => {
     const textToCopy = activeCodeTab === "js" ? jsCode : cssCode;
-    navigator.clipboard.writeText(textToCopy);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard unavailable (insecure context / denied) - leave the button state unchanged
+    }
   };
 
   const handleResetCode = () => {
@@ -178,7 +209,12 @@ export function Mesh({ speed = 1.0 }) {
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         
         {/* PANEL 1: LEFT CONFIGURATION (W-72) */}
-        <div className="w-full lg:w-72 border-r border-[var(--border)] bg-[var(--surface)]/70 p-4 overflow-y-auto space-y-5">
+        <motion.div
+          initial={{ opacity: 0, x: -24 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full lg:w-72 border-r border-[var(--border)] bg-[var(--surface)]/70 p-4 overflow-y-auto space-y-5"
+        >
           <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
             <span className="font-bold text-[var(--foreground)] uppercase tracking-wider flex items-center gap-1.5">
               <Sliders className="w-3.5 h-3.5 text-accent-cyan" />
@@ -256,12 +292,13 @@ export function Mesh({ speed = 1.0 }) {
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* PANEL 2: CENTER VIEWPORT */}
         <div className="flex-1 relative bg-canvas-dark flex items-center justify-center min-h-[350px]">
+          <AnimatePresence mode="wait" initial={false}>
           {showSandbox ? (
-            <div className="w-full h-full p-4 flex flex-col">
+            <motion.div key="sandbox" {...viewFade} className="w-full h-full p-4 flex flex-col">
               <div className="px-3 py-1.5 rounded-t-lg bg-canvas-elevated border border-white/10 flex items-center justify-between text-slate-400 text-[11px]">
                 <span className="flex items-center gap-1.5">
                   <Terminal className="w-3.5 h-3.5 text-accent-cyan" />
@@ -275,9 +312,9 @@ export function Mesh({ speed = 1.0 }) {
                 sandbox="allow-scripts"
                 className="w-full flex-1 rounded-b-lg border border-t-0 border-white/10 bg-canvas-dark"
               />
-            </div>
+            </motion.div>
           ) : (
-            <div className="w-full h-full relative">
+            <motion.div key="canvas" {...viewFade} className="w-full h-full relative">
               <DynamicSceneCanvas
                 presetId={currentPreset.id}
                 config={config}
@@ -289,35 +326,55 @@ export function Mesh({ speed = 1.0 }) {
               <div className="absolute top-4 left-4 pointer-events-none px-2.5 py-1 rounded bg-black/60 backdrop-blur-md border border-white/10 text-[10px] text-slate-400">
                 Live 3D Canvas • Drag to Orbit
               </div>
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
         </div>
 
         {/* PANEL 3: RIGHT CODE EDITOR (MONACO) */}
-        <div className="w-full lg:w-[480px] border-t lg:border-t-0 lg:border-l border-[var(--border)] flex flex-col bg-canvas-dark">
+        <motion.div
+          initial={{ opacity: 0, x: 24 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.5, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full lg:w-[480px] border-t lg:border-t-0 lg:border-l border-[var(--border)] flex flex-col bg-canvas-dark"
+        >
           
           {/* Editor Header & Tabs */}
           <div className="h-10 border-b border-[var(--border)] bg-[var(--surface)]/90 px-4 flex items-center justify-between">
             <div className="flex items-center gap-1">
               <button
                 onClick={() => setActiveCodeTab("js")}
-                className={`px-3 py-1 rounded text-xs transition-colors ${
+                className={`relative px-3 py-1 rounded text-xs transition-colors ${
                   activeCodeTab === "js"
-                    ? "bg-accent-cyan/15 text-accent-cyan font-bold"
+                    ? "text-accent-cyan font-bold"
                     : "text-[var(--muted)] hover:text-[var(--foreground)]"
                 }`}
               >
-                JavaScript / R3F
+                {activeCodeTab === "js" && (
+                  <motion.span
+                    layoutId="editorTab"
+                    className="absolute inset-0 rounded bg-[var(--surface-elevated)] border border-[var(--border)]"
+                    transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                  />
+                )}
+                <span className="relative">JavaScript / R3F</span>
               </button>
               <button
                 onClick={() => setActiveCodeTab("css")}
-                className={`px-3 py-1 rounded text-xs transition-colors ${
+                className={`relative px-3 py-1 rounded text-xs transition-colors ${
                   activeCodeTab === "css"
-                    ? "bg-accent-pink/15 text-accent-pink font-bold"
+                    ? "text-accent-pink font-bold"
                     : "text-[var(--muted)] hover:text-[var(--foreground)]"
                 }`}
               >
-                CSS / Shaders
+                {activeCodeTab === "css" && (
+                  <motion.span
+                    layoutId="editorTab"
+                    className="absolute inset-0 rounded bg-[var(--surface-elevated)] border border-[var(--border)]"
+                    transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                  />
+                )}
+                <span className="relative">CSS / Shaders</span>
               </button>
             </div>
 
@@ -355,7 +412,12 @@ export function Mesh({ speed = 1.0 }) {
             <MonacoEditor
               height="100%"
               language={activeCodeTab === "js" ? "javascript" : "css"}
-              theme="vs-dark"
+              theme={siteTheme === "light" ? "vs" : "vs-dark"}
+              onMount={(editor) => {
+                editor.onDidChangeCursorPosition((e) =>
+                  setCursor({ line: e.position.lineNumber, col: e.position.column })
+                );
+              }}
               value={activeCodeTab === "js" ? jsCode : cssCode}
               onChange={(value) => {
                 if (value !== undefined) {
@@ -378,12 +440,26 @@ export function Mesh({ speed = 1.0 }) {
           {/* Editor Status Bar */}
           <div className="h-7 border-t border-white/10 bg-canvas-elevated px-3 flex items-center justify-between text-[10px] text-slate-500">
             <span>Language: {activeCodeTab === "js" ? "JavaScript (ES6)" : "CSS"}</span>
-            <span>UTF-8 • Monaco Editor</span>
+            <span>Ln {cursor.line}, Col {cursor.col} • UTF-8 • Monaco Editor</span>
           </div>
 
-        </div>
+        </motion.div>
 
       </div>
     </div>
+  );
+}
+
+export default function EditorPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="h-[calc(100vh-4rem)] flex items-center justify-center font-mono text-xs text-slate-500 bg-canvas-dark">
+          Loading workspace...
+        </div>
+      }
+    >
+      <EditorContent />
+    </Suspense>
   );
 }

@@ -1,6 +1,9 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Reveal } from "@/components/motion/Reveal";
+import { SplitWords } from "@/components/motion/SplitHeading";
 import { Badge } from "@/components/ui/Badge";
 import { GlassCard } from "@/components/ui/GlassCard";
 import {
@@ -26,10 +29,26 @@ export default function ComponentsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState<number>(12);
 
-  const copyCode = (code: string, id: string) => {
-    navigator.clipboard.writeText(code);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const firstRender = useRef(true);
+
+  // Bring the grid back into view when changing page
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [currentPage]);
+
+  const copyCode = async (code: string, id: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 2000);
+    } catch {
+      // Clipboard unavailable - leave state unchanged
+    }
   };
 
   const filteredComponents = useMemo(() => {
@@ -66,16 +85,16 @@ export default function ComponentsPage() {
   return (
     <div className="min-h-screen py-12 px-4 sm:px-8 max-w-7xl mx-auto space-y-12">
       {/* Page Header */}
-      <div className="space-y-4">
+      <Reveal className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="violet">Design System & Motion Primitives</Badge>
-          <span className="px-2.5 py-0.5 rounded-full bg-cyan-950/80 border border-cyan-400/50 text-cyan-300 font-mono text-xs font-semibold shadow-[0_0_10px_rgba(34,211,238,0.25)]">
+          <span className="px-2.5 py-0.5 rounded-full bg-accent-cyan/15 border border-accent-cyan/50 text-accent-cyan font-mono text-xs font-semibold">
             ⚡ 105+ Production-Ready Components
           </span>
         </div>
 
         <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold font-mono uppercase tracking-tight text-[var(--foreground)]">
-          Reusable Motion Components
+          <SplitWords text="Reusable Motion Components" delay={0.15} />
         </h1>
         <p className="text-[var(--muted)] text-sm sm:text-base max-w-3xl leading-relaxed">
           Explore over 100 plug-and-play UI components built with Framer Motion, Tailwind CSS, and WebGL principles.
@@ -161,8 +180,9 @@ export default function ComponentsPage() {
                   : ALL_COMPONENTS.filter((c) => c.category === cat.id).length;
 
               return (
-                <button
+                <motion.button
                   key={cat.id}
+                  whileTap={{ scale: 0.94 }}
                   onClick={() => handleCategoryChange(cat.id as ComponentCategory | "all")}
                   className={`px-3 py-1.5 rounded-xl text-xs font-mono transition-all flex items-center gap-1.5 ${
                     isActive
@@ -179,24 +199,30 @@ export default function ComponentsPage() {
                   >
                     {count}
                   </span>
-                </button>
+                </motion.button>
               );
             })}
           </div>
         </div>
-      </div>
+      </Reveal>
 
       {/* Components Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {paginatedComponents.map((item) => {
+      <div ref={gridRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 scroll-mt-24">
+        {paginatedComponents.map((item, index) => {
           const isCopied = copiedId === item.id;
           const isCodeExpanded = expandedCodeId === item.id;
 
           return (
-            <GlassCard
+            <motion.div
               key={item.id}
+              initial={{ opacity: 0, y: 24, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.5, delay: Math.min(index, 11) * 0.04, ease: [0.22, 1, 0.36, 1] }}
+              className="h-full"
+            >
+            <GlassCard
               glow="violet"
-              className="flex flex-col justify-between group relative overflow-hidden"
+              className="flex flex-col justify-between group relative overflow-hidden h-full"
             >
               <div>
                 {/* Header: Category Badge & Actions */}
@@ -209,6 +235,8 @@ export default function ComponentsPage() {
                       }
                       className="p-1.5 rounded-lg glass-button text-[var(--muted)] hover:text-accent-pink transition-colors text-[11px] font-mono flex items-center gap-1"
                       title={isCodeExpanded ? "Hide Code" : "Inspect Code"}
+                      aria-label={isCodeExpanded ? "Hide code" : "Inspect code"}
+                      aria-expanded={isCodeExpanded}
                     >
                       <Code2 className="w-3.5 h-3.5 text-accent-pink" />
                     </button>
@@ -258,15 +286,26 @@ export default function ComponentsPage() {
                   ))}
                 </div>
 
-                {isCodeExpanded && (
-                  <div className="mt-2 p-3 rounded-lg bg-[var(--card-bg)] border border-[var(--border)] font-mono text-[11px] text-accent-cyan overflow-x-auto max-h-36">
-                    <pre>
-                      <code>{item.code}</code>
-                    </pre>
-                  </div>
-                )}
+                <AnimatePresence initial={false}>
+                  {isCodeExpanded && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                      className="overflow-hidden"
+                    >
+                      <div className="mt-2 p-3 rounded-lg bg-[var(--card-bg)] border border-[var(--border)] font-mono text-[11px] text-accent-cyan overflow-x-auto max-h-36">
+                        <pre>
+                          <code>{item.code}</code>
+                        </pre>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </GlassCard>
+            </motion.div>
           );
         })}
       </div>
