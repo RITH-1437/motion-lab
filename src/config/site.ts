@@ -14,7 +14,7 @@ export const siteConfig = {
     { name: "About", href: "/about" },
   ] as NavItem[],
   links: {
-    github: "https://github.com",
+    github: "https://github.com/RITH-1437/motion-lab",
     docs: "/about",
   },
   categories: [
